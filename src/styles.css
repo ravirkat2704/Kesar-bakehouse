@@ -90,3 +90,8 @@ html[data-mood=bombay] .price{border-radius:4px 14px 14px 4px;padding-left:1.2re
 .vd{display:inline-block;width:1.6rem;height:1.4em;overflow:hidden;border-radius:6px;background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
 .vstrip{display:flex;flex-direction:column}
 .vstrip span{display:block;height:1.4em;line-height:1.4em;text-align:center}
+html,body{overflow-x:clip}
+@media(max-width:900px){
+  .mgrid,.boxgrid,.hin{grid-template-columns:minmax(0,1fr)}
+  .mgrid>*,.boxgrid>*,.hin>*,.nrow,.tiers{min-width:0;max-width:100%}
+}
