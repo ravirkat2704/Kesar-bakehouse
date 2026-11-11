@@ -1,0 +1,49 @@
+import {useEffect,useRef,useState} from 'react';import {motion} from 'framer-motion';import gsap from 'gsap';import {Img,inr,WA} from './shared.jsx';
+export const PAL={irani:['#14185A','#D8352A','#ffffff','#1F8A70'],tandoor:['#FF8A2B','#FFC46B','#E4572E','#FFF3D6'],bombay:['#1B2236','#C23A2B','#F3E6C8','#2F6F62']};
+const SCH=[[3,6.5,'Dough is rising. First trays at 6:30.',['bun','bread'],'#FFD1A8'],[6.5,9,'Pav and buns, hot out of the oven.',['bun','bread'],'#FFE29A'],[9,12,'Nankhatai and biscuits, cooling on the rack.',['biscuit','stick'],'#FFF0B0'],[12,16,'Puffs and pastries, flaky and fresh.',['pastry'],'#C8E6C0'],[16,21,'Cake hour: fresh cream and soft sponge.',['cake'],'#FFC2B0'],[21,27,'Kitchen is closed. Order a cake for tomorrow.',['cake'],'#C5C9F0']];
+export const useNow=()=>{const [t,setT]=useState(new Date());useEffect(()=>{const i=setInterval(()=>setT(new Date()),30000);return()=>clearInterval(i)},[]);return t};
+const slot=t=>{let h=t.getHours()+t.getMinutes()/60;if(h<3)h+=24;return SCH.find(s=>h>=s[0]&&h<s[1])||SCH[5]};
+/* 1. Now Baking: follows the real clock */
+export function NowBaking({now,items,open}){const s=slot(now),L=items.filter(m=>s[3].includes(m.c)).slice(0,6);
+ return <section className="now" style={{'--tint':s[4]}} aria-label="Now baking"><div className="nh"><b><span className="dot"/>Now baking</b><time>{now.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</time><p>{s[2]}</p></div>
+ <div className="nrow">{L.map(m=><button key={m.id} className="nitem" onClick={()=>open(m)}><span className="th"><Img m={m}/></span><span>{m.name}<br/><small>{inr(m.price)}</small></span></button>)}</div></section>}
+/* 2. Festival skins: particles + lights + specials */
+const FD={diwali:['Diwali hampers','दीपावली की शुभकामनाएँ',['Diwali Hamper','Dry Fruit Cake','Nankhatai']],holi:['Holi specials','होली मुबारक',['Gujiya','Jeera Biscuit']],rakhi:['Rakhi gifting','रक्षाबंधन',['Rakhi','Truffle','Brownie']],eid:['Eid treats','ईद मुबारक',['Eid','Cashew','Rasmalai']],xmas:['Christmas bakes','मेरी क्रिसमस',['Plum Cake','Red Velvet','Croissant']]};
+export function FestSection({k,items,open}){const d=FD[k];if(!d)return null;const L=items.filter(m=>d[2].some(x=>m.name.includes(x)));
+ return <section className="fsec" aria-label={d[0]}><div className="mhead"><h2>{d[0]}</h2><p className="hi">{d[1]}</p></div><div className="grid" style={{maxWidth:1400,margin:'auto'}}>{L.map(m=><button key={m.id} className="card" onClick={()=>open(m)}><div className="arch"><Img m={m}/><span className="price">{inr(m.price)}</span></div><h3><span className="veg"/>{m.name}</h3><p>{m.desc}</p></button>)}</div></section>}
+export function Fest({k}){const ref=useRef();
+ useEffect(()=>{if(!k||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=ref.current,g=c.getContext('2d');let W,H,raf,P=[];const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);
+ const col={diwali:['#FFB000','#FF7A00','#FFE08A'],holi:['#E91E8C','#FFD400','#22B455','#2D7DF6','#FF6B1A'],rakhi:['#FF9F1C','#FFBF00','#E63946'],eid:['#FFFFFF','#FFD76A'],xmas:['#FFFFFF','#DDEBFF']}[k],pick=()=>col[Math.random()*col.length|0];
+ const mk=(x,y,vx,vy,l,s,t)=>({x,y,vx,vy,l,m:l,s,c:pick(),t});
+ const burst=(x,y)=>{for(let i=0;i<70;i++){const a=Math.random()*6.28,v=1+Math.random()*5;P.push(mk(x,y,Math.cos(a)*v,Math.sin(a)*v,60+Math.random()*40,2+Math.random()*4,'b'))}};
+ const spawn=()=>{if(k==='holi'){if(Math.random()<.012)burst(Math.random()*W,Math.random()*H*.7)}else if(k==='diwali'){if(Math.random()<.5)P.push(mk(Math.random()*W,H+10,(Math.random()-.5)*.6,-1-Math.random()*2,H/1.5,1+Math.random()*3,'r'))}else if(k==='eid'){if(P.length<70)P.push(mk(Math.random()*W,Math.random()*H,0,0,200+Math.random()*200,1+Math.random()*2.5,'t'))}else if(Math.random()<.35)P.push(mk(Math.random()*W,-10,(Math.random()-.5)*.8,.8+Math.random()*1.4,H/1.2,k==='xmas'?2+Math.random()*3:4+Math.random()*4,k==='rakhi'?'p':'s'))};
+ const click=e=>k==='holi'&&burst(e.clientX,e.clientY);addEventListener('pointerdown',click);if(k==='holi')burst(W/2,H/3);
+ const loop=()=>{raf=requestAnimationFrame(loop);g.clearRect(0,0,W,H);spawn();P=P.filter(p=>p.l>0);for(const p of P){p.l--;p.x+=p.vx;p.y+=p.vy;if(p.t==='b'){p.vy+=.08;p.vx*=.98}if(p.t==='p'||p.t==='s')p.x+=Math.sin(p.y/40)*.6;g.globalAlpha=(p.t==='t'?.5+.5*Math.sin(p.l/12):Math.min(1,p.l/p.m*1.6))*.9;g.fillStyle=p.c;g.beginPath();if(p.t==='p')g.ellipse(p.x,p.y,p.s,p.s/2,p.y/30,0,6.28);else g.arc(p.x,p.y,p.s,0,6.28);g.fill()}};loop();
+ return()=>{cancelAnimationFrame(raf);removeEventListener('resize',rs);removeEventListener('pointerdown',click)}},[k]);
+ return k?<canvas ref={ref} className="fest" aria-hidden="true"/>:null}
+/* 3. Kolam intro: draws itself, fills with colour, then opens like an iris */
+export function Kolam({skip}){const ref=useRef();
+ const rose=(a,b,k,ph)=>{let p='';for(let t=0;t<=6.31;t+=.02){const r=a+b*Math.cos(k*t+ph);p+=(p?'L':'M')+(100+r*Math.cos(t)).toFixed(1)+' '+(100+r*Math.sin(t)).toFixed(1)}return p+'Z'};
+ const d1=rose(58,30,6,0),d2=rose(36,14,8,.4),dots=[...Array(18)].map((_,i)=>{const a=i/18*6.283;return[100+93*Math.cos(a),100+93*Math.sin(a)]});
+ useEffect(()=>{const c=gsap.context(()=>{gsap.timeline().fromTo('.kl',{strokeDashoffset:1},{strokeDashoffset:0,duration:1.6,stagger:.35,ease:'power2.inOut'}).to('.kf',{fillOpacity:1,duration:.7,stagger:.2},'-=.3');gsap.from('.kd',{scale:0,transformOrigin:'center',stagger:.04,duration:.3})},ref);return()=>c.revert()},[]);
+ return <motion.div ref={ref} className="kolam" role="status" aria-label="Warming the ovens" initial={{clipPath:'circle(150% at 50% 50%)'}} animate={{clipPath:'circle(150% at 50% 50%)'}} exit={{clipPath:'circle(0% at 50% 50%)'}} transition={{duration:.8,ease:[.7,0,.3,1]}}>
+ <svg viewBox="0 0 200 200" width="min(70vw,340px)" aria-hidden="true"><path className="kf" d={d1} fill="var(--red)" fillOpacity="0"/><path className="kf" d={d2} fill="var(--teal)" fillOpacity="0"/>
+ {[d1,d2].map((d,i)=><path key={i} className="kl" d={d} pathLength="1" fill="none" stroke="var(--ink)" strokeWidth="2" style={{strokeDasharray:1,strokeDashoffset:1}}/>)}{dots.map((p,i)=><circle key={i} className="kd" cx={p[0]} cy={p[1]} r="2.6" fill="var(--ink)"/>)}</svg>
+ <p className="hi">केसर बेकहाउस</p><button className="link" onClick={skip}>Skip</button></motion.div>}
+/* 4. Build your box: drag (or tap) items in, close the lid, send on WhatsApp */
+export function BoxBuilder({items}){const pool=items.filter(m=>['biscuit','stick','pastry'].includes(m.c));
+ const [box,setBox]=useState([]),[closed,setClosed]=useState(false),[over,setOver]=useState(false);
+ const add=m=>!closed&&setBox(b=>b.length<6?[...b,m]:b),total=box.reduce((s,m)=>s+m.price,0);
+ const msg=`Namaste! I'd like a custom Kesar box: ${box.map(m=>m.name).join(', ')}. Total ${inr(total)}.`;
+ return <section className="boxsec" id="box"><div className="mhead"><h2>Build your box</h2><p className="hi">अपना डिब्बा सजाइए</p></div>
+ <div className="boxgrid"><div><p style={{margin:'0 0 1rem'}}>Drag treats into the box, or tap one to add it. Six fit.</p><div className="shelf2">{pool.map(m=><button key={m.id} className="mini" draggable onDragStart={e=>e.dataTransfer.setData('text',String(m.id))} onClick={()=>add(m)} aria-label={`Add ${m.name} to box, ${inr(m.price)}`}><div className="arch"><Img m={m}/></div><b>{m.name}</b><small>{inr(m.price)}</small></button>)}</div></div>
+ <div className="boxwrap" onDragOver={e=>{e.preventDefault();setOver(true)}} onDragLeave={()=>setOver(false)} onDrop={e=>{e.preventDefault();setOver(false);const m=items.find(x=>String(x.id)===e.dataTransfer.getData('text'));m&&add(m)}}>
+ <div className={`box3d${closed?' closed':''}${over?' over':''}`}><div className="inside">{[...Array(6)].map((_,i)=><div key={i} className="slot">{box[i]&&<Img m={box[i]}/>}</div>)}</div>
+ <div className="lid"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M50 0V70M0 35H100" stroke="#8b2f22" strokeWidth="2.5"/><circle cx="43" cy="35" r="7" fill="none" stroke="#8b2f22" strokeWidth="2.5"/><circle cx="57" cy="35" r="7" fill="none" stroke="#8b2f22" strokeWidth="2.5"/></svg></div></div>
+ <p className="big" aria-live="polite">{box.length}/6 · {inr(total)}</p>
+ <div className="row" style={{gap:'.6rem',flexWrap:'wrap',justifyContent:'center'}}><button className="pill" disabled={!box.length} onClick={()=>setClosed(!closed)}>{closed?'Open the box':'Close the box'}</button><button className="pill" onClick={()=>{setBox([]);setClosed(false)}}>Clear</button>
+ {closed&&<a className="btn" target="_blank" rel="noopener" href={`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`}>Send on WhatsApp</a>}</div></div></div></section>}
+/* 5. Mood + festival controls, and the WhatsApp enquiry button */
+export function MoodPanel({mood,setMood,fest,setFest}){return <><div className="mood"><label>Mood<select value={mood} onChange={e=>setMood(e.target.value)}><option value="auto">Auto (by time of day)</option><option value="irani">Irani café</option><option value="tandoor">Tandoor night</option><option value="bombay">Bombay wrapper</option></select></label>
+ <label>Festival<select value={fest} onChange={e=>setFest(e.target.value)}><option value="">None</option><option value="diwali">Diwali</option><option value="holi">Holi</option><option value="rakhi">Rakhi</option><option value="eid">Eid</option><option value="xmas">Christmas</option></select></label></div>
+ <a className="wa" target="_blank" rel="noopener" href={`https://wa.me/${WA}?text=${encodeURIComponent('Namaste! I have an enquiry about Kesar Bakehouse.')}`}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 01-13.4 7.8L3 21l1.3-4.4A9 9 0 1121 12z"/></svg>Enquire</a></>}
