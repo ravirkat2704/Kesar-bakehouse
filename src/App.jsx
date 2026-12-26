@@ -1,5 +1,5 @@
 import React,{useEffect,useReducer,useRef,useState} from 'react';import {AnimatePresence,motion} from 'framer-motion';import gsap from 'gsap';import {ScrollTrigger} from 'gsap/ScrollTrigger';
-import {Img,inr} from './shared.jsx';import {Kolam,Fest,NowBaking,FestSection,BoxBuilder,MoodPanel,useNow,PAL} from './extras.jsx';import Dust from './Hero3D.jsx';import Logo from './Logo.jsx';gsap.registerPlugin(ScrollTrigger);import VisitorCount from './VisitorCount.jsx';
+import {Img,inr} from './shared.jsx';import {Kolam,Fest,NowBaking,FestSection,BoxBuilder,MoodPanel,useNow,PAL} from './extras.jsx';import Dust from './Hero3D.jsx';import Logo from './Logo.jsx';gsap.registerPlugin(ScrollTrigger);import VisitorCount from './VisitorCount.jsx';import {getMenu,createOrder} from './demoApi.js';
 class Guard extends React.Component{state={x:0};static getDerivedStateFromError(){return{x:1}}render(){return this.state.x?null:this.props.children}}
 const P={bag:'M6 8h12l-1 12H7L6 8zM9 8a3 3 0 016 0',x:'M6 6l12 12M18 6L6 18',plus:'M12 5v14M5 12h14',minus:'M5 12h14',arrow:'M5 12h14M13 6l6 6-6 6'};
 const I=({d,s=20})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>;
@@ -17,7 +17,7 @@ function Modal({m,cat,onClose,add}){const [n,setN]=useState(1);
  <button className="btn" onClick={()=>{add(m.id,n);onClose()}}>Add to basket · {inr(m.price*n)}</button></div></motion.div></motion.div>}
 function Drawer({lines,dispatch,onClose}){const [step,setStep]=useState('cart'),[f,setF]=useState({name:'',phone:'',mode:'pickup',address:'',note:''}),[err,setErr]=useState(''),[done,setDone]=useState(null);
  const sub=lines.reduce((s,l)=>s+l.m.price*l.n,0),fee=f.mode==='delivery'&&sub<500?40:0,set=k=>e=>setF({...f,[k]:e.target.value});
- const send=async e=>{e.preventDefault();setErr('');const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...f,items:lines.map(l=>({id:l.m.id,n:l.n}))})}),d=await r.json();if(!r.ok)return setErr(d.error);dispatch({t:'clear'});setDone(d)};
+ const send=e=>{e.preventDefault();setErr('');const res=createOrder({...f,items:lines.map(l=>({id:l.m.id,n:l.n}))});if(!res.ok)return setErr(res.error);dispatch({t:'clear'});setDone(res.data)};
  return <motion.aside className="drawer" initial={{x:'100%'}} animate={{x:0}} exit={{x:'100%'}} transition={{type:'spring',damping:30,stiffness:280}} aria-label="Basket">
  <div className="row"><h2>Your basket</h2><button className="x static" aria-label="Close basket" onClick={onClose}><I d={P.x}/></button></div>
  {done?<div><h3>Dhanyavaad, {done.name}.</h3><p>Order <b>{done.id}</b> is confirmed, {inr(done.total)}. We will call {done.phone} shortly.</p></div>
@@ -37,8 +37,8 @@ export default function App(){
  useEffect(()=>{const r=document.documentElement;r.dataset.mood=eff;fest?r.dataset.fest=fest:delete r.dataset.fest;localStorage.setItem('km',mood);localStorage.setItem('kf',fest)},[eff,fest,mood]);
  useEffect(()=>{const r=document.documentElement,mv=e=>{r.style.setProperty('--mx',e.clientX+'px');r.style.setProperty('--my',e.clientY+'px')};addEventListener('pointermove',mv);const t=setTimeout(()=>setMinT(true),2600);return()=>{removeEventListener('pointermove',mv);clearTimeout(t)}},[]);
  useEffect(()=>{if(minT&&meta.items.length){setIntro(false);sessionStorage.setItem('kd','1')}},[minT,meta.items.length]);
- useEffect(()=>{fetch('/api/menu').then(r=>r.json()).then(d=>{setMeta(d);setItems(d.items)})},[]);
- useEffect(()=>{const t=setTimeout(()=>fetch(`/api/menu?cat=${cat}&q=${encodeURIComponent(q)}`).then(r=>r.json()).then(d=>setItems(d.items)),180);return()=>clearTimeout(t)},[cat,q]);
+ useEffect(()=>{const d=getMenu();setMeta(d);setItems(d.items)},[]);
+ useEffect(()=>{const t=setTimeout(()=>setItems(getMenu(cat,q).items),180);return()=>clearTimeout(t)},[cat,q]);
  const ringItems=[...Object.keys(meta.cats).map(k=>meta.items.find(m=>m.c===k)),meta.items.filter(m=>m.c==='cake')[3]].filter(Boolean).slice(0,8);
  useEffect(()=>{if(!ringItems.length||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const c=gsap.context(()=>{gsap.set(ring.current,{rotationX:-7});const t=gsap.to(ring.current,{rotationY:360,duration:46,repeat:-1,ease:'none'});

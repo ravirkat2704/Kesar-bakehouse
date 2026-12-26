@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {motion,useReducedMotion} from 'framer-motion';
+import {trackVisit} from './demoApi.js';
 
 function Digit({d}){
   const rm=useReducedMotion();
@@ -17,10 +18,9 @@ export default function VisitorCount(){
   const [n,setN]=useState(null);
   useEffect(()=>{
     const seen=sessionStorage.getItem('kv');
-    fetch('/api/visits',{method:seen?'GET':'POST'})
-      .then(r=>r.json())
-      .then(d=>{sessionStorage.setItem('kv','1');setN(d.count)})
-      .catch(()=>{});
+    const count=trackVisit(!seen);
+    sessionStorage.setItem('kv','1');
+    setN(count);
   },[]);
   if(n===null) return null;
   const digits=String(n).padStart(5,'0').split('');
